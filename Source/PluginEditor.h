@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"
+#include "CDUpdate.h"
 #include "Rebel.h"
 
 class ChopLookAndFeel : public juce::LookAndFeel_V4
@@ -100,6 +101,7 @@ public:
 
     // used by the headless snapshot test
     juce::TextButton& getSaveButton() { return saveButton; }
+    cdupdate::Badge& getUpdateBadge() { return updateBadge; }
 
 private:
     struct Knob
@@ -144,6 +146,8 @@ private:
 
     std::vector<Plate> plates;
     juce::Rectangle<int> logoArea, badgeArea, crestArea, meterArea, presetArea, stripeArea, linkArea;
+    // "UPDATE" lamp on the Castle Danger plate, shown when the site lists a newer version
+    cdupdate::Badge updateBadge { "cutthroat", JucePlugin_VersionString, "https://castledangermusic.com/project/cutthroat/#download" };
     int linkTick = 0;
     juce::Image backdrop, logoImage;
     float inMeter = 0, outMeter = 0, chopMeter = 0, chopHold = 0, flicker = 0;
