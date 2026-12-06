@@ -227,6 +227,20 @@ int main (int argc, char** argv)
                "The Master can set Cutthroat's controls (and gets a confirmation)");
     }
 
+    // ---------------- update check (pure parts; the GUI lamp is rendered below)
+    {
+        using namespace cdupdate;
+        check (compareVersions ("1.10.0", "1.9.9") > 0 && compareVersions ("1.4", "1.4.0") == 0 && compareVersions ("v2.0.0", "1.99.0") > 0
+               && compareVersions ("1.4.0-beta", "1.4.0") == 0 && compareVersions ("1.3.9", "1.4.0") < 0, "version compare");
+        auto m = juce::JSON::parse (R"({"schema":1,"plugins":{"cutthroat":{"version":"9.0.0","url":"https://castledangermusic.com/project/cutthroat/#download"},
+                                        "evil":{"version":"9.0.0","url":"https://example.com/x"}}})");
+        const auto r = evaluate (m, "cutthroat", "1.5.0", "https://castledangermusic.com/fallback");
+        check (r.available() && r.latest == "9.0.0" && r.url.endsWith ("/project/cutthroat/#download"), "newer version on the site is offered");
+        check (! evaluate (m, "cutthroat", "9.0.0", "x").available() && ! evaluate (m, "cutthroat", "9.1.0", "x").available(), "same or older version: no lamp");
+        check (evaluate (m, "evil", "1.0.0", "https://castledangermusic.com/fallback").url == "https://castledangermusic.com/fallback", "links off the site are never opened");
+        check (! evaluate (juce::var(), "cutthroat", "1.0.0", "x").available() && ! evaluate (m, "missing", "1.0.0", "x").available(), "broken or missing manifest: no lamp");
+    }
+
     // ---------------- GUI
     {
         CutthroatProcessor p;
@@ -247,7 +261,13 @@ int main (int argc, char** argv)
         juce::MessageManager::getInstance()->runDispatchLoopUntil (80);
         check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), dir.getChildFile ("gui_master_soft.png")), "master soft snapshot");
 
-        if (auto* ce = dynamic_cast<CutthroatEditor*> (ed.get())) ce->getSaveButton().triggerClick();
+        if (auto* ce = dynamic_cast<CutthroatEditor*> (ed.get()))
+        {
+            ce->getUpdateBadge().showForTesting ("9.9.9");
+            check (ce->getUpdateBadge().isVisible(), "update lamp shows when the site has a newer version");
+            check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), dir.getChildFile ("gui_update.png")), "update lamp snapshot");
+            ce->getSaveButton().triggerClick();
+        }
         juce::MessageManager::getInstance()->runDispatchLoopUntil (120);
         check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), dir.getChildFile ("gui_save.png")), "save dialog snapshot");
     }
