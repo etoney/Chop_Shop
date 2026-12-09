@@ -84,7 +84,7 @@ int main (int argc, char** argv)
             for (int shape = 0; shape < 2; ++shape)
                 for (int osI : { 0, 2, 3 })
                 {
-                    p.setCurrentProgram (0);
+                    p.loadProgram (0);
                     setP (p, "mode", (float) mode); setP (p, "shape", (float) shape); setP (p, "oversample", (float) osI);
                     setP (p, "color", 100.0f); setP (p, "inputDb", 18.0f); setP (p, "ceilingDb", -3.0f);
                     const float pk = peak (renderSine (p, 0.9f, 997.0f));
@@ -95,7 +95,7 @@ int main (int argc, char** argv)
         // transparency below the ceiling (MASTER, hard) at every oversampling setting
         for (int osI = 0; osI < 4; ++osI)
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "oversample", (float) osI);
             const auto y = renderSine (p, 0.25f, 1000.0f);
             const float h = harmonicsDb (y, 1000.0f, 48000.0);
@@ -108,7 +108,7 @@ int main (int argc, char** argv)
         float last = -300.0f;
         for (float c : { 0.0f, 25.0f, 50.0f, 75.0f, 100.0f })
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "mode", 0); setP (p, "color", c); setP (p, "shape", 1);
             const auto y = renderSine (p, 0.5f, 500.0f);
             const float h = harmonicsDb (y, 500.0f, 48000.0);
@@ -122,7 +122,7 @@ int main (int argc, char** argv)
         {
             auto hA = [&] (float c)
             {
-                p.setCurrentProgram (0);
+                p.loadProgram (0);
                 setP (p, "mode", 1); setP (p, "color", c); setP (p, "shape", 1);
                 return harmonicsDb (renderSine (p, 0.3f, 500.0f), 500.0f, 48000.0);
             };
@@ -133,7 +133,7 @@ int main (int argc, char** argv)
         // AGGRESSIVE is grittier than MASTER at the same drive
         auto hAt = [&] (int mode, int shape)
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "mode", (float) mode); setP (p, "shape", (float) shape); setP (p, "inputDb", 6.0f);
             return harmonicsDb (renderSine (p, 0.5f, 500.0f), 500.0f, 48000.0);
         };
@@ -145,7 +145,7 @@ int main (int argc, char** argv)
 
         // SCRAPS: clipped output + scraps == driven input (delayed)
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "inputDb", 9.0f); setP (p, "oversample", 0);
             const auto clipped = renderSine (p, 0.8f, 440.0f);
             setP (p, "scraps", 1.0f);
@@ -168,7 +168,7 @@ int main (int argc, char** argv)
 
         // GAIN MATCH keeps quiet signals at unity while INPUT is up
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "inputDb", 12.0f); setP (p, "gainMatch", 1.0f);
             const auto y = renderSine (p, 0.05f, 1000.0f);
             check (std::abs (juce::Decibels::gainToDecibels (peak (y) / 0.05f)) < 0.1f, "GAIN MATCH compensates the input gain");
@@ -177,7 +177,7 @@ int main (int argc, char** argv)
         // factory presets all load and hold their ceiling
         for (int i = 0; i < p.getNumPrograms(); ++i)
         {
-            p.setCurrentProgram (i);
+            p.loadProgram (i);
             const float ceil = juce::Decibels::decibelsToGain (p.apvts.getRawParameterValue ("ceilingDb")->load());
             const float mix = p.apvts.getRawParameterValue ("mix")->load();
             const float pk = peak (renderSine (p, 0.7f, 120.0f, 48000.0, 40));
@@ -188,12 +188,12 @@ int main (int argc, char** argv)
 
         // user presets: save -> change -> load -> delete
         {
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             setP (p, "mode", 1); setP (p, "inputDb", 7.5f);
             check (p.saveUserPreset ("__test chop"), "save user preset");
             const auto f = CutthroatProcessor::fileForPresetName ("__test chop");
             check (f.existsAsFile() && f.getFullPathName().contains ("Castle Danger"), "preset file in the Castle Danger folder: " + f.getFullPathName());
-            p.setCurrentProgram (0);
+            p.loadProgram (0);
             check (p.loadUserPreset (f) && p.apvts.getRawParameterValue ("mode")->load() == 1.0f
                    && std::abs (p.apvts.getRawParameterValue ("inputDb")->load() - 7.5f) < 0.01f, "load user preset");
             f.deleteFile();
@@ -245,18 +245,18 @@ int main (int argc, char** argv)
     {
         CutthroatProcessor p;
         p.setPlayConfigDetails (2, 2, 48000.0, 512);
-        p.setCurrentProgram (5); // Drum Bus Smash
+        p.loadProgram (5); // Drum Bus Smash
         renderSine (p, 0.9f, 80.0f, 48000.0, 30);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
         // let the meters / saw / curve catch the signal
         for (int i = 0; i < 4; ++i) { renderSine (p, 0.9f, 80.0f, 48000.0, 26); juce::MessageManager::getInstance()->runDispatchLoopUntil (40); }
         check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), dir.getChildFile ("gui.png")), "main snapshot");
 
-        p.setCurrentProgram (12); // 808 Grit (AGGRESSIVE + COLOR)
+        p.loadProgram (12); // 808 Grit (AGGRESSIVE + COLOR)
         for (int i = 0; i < 3; ++i) { renderSine (p, 0.6f, 60.0f, 48000.0, 26); juce::MessageManager::getInstance()->runDispatchLoopUntil (40); }
         check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), dir.getChildFile ("gui_color.png")), "color snapshot");
 
-        p.setCurrentProgram (0);
+        p.loadProgram (0);
         setP (p, "shape", 1); setP (p, "scraps", 1.0f);
         juce::MessageManager::getInstance()->runDispatchLoopUntil (80);
         check (writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), dir.getChildFile ("gui_master_soft.png")), "master soft snapshot");
