@@ -9,6 +9,10 @@ you can make a track, bus or whole mix louder without the peaks going over.
 Tip: double-click a knob to reset it. Double-click the value under a knob to
 type an exact number (e.g. "-0.3" for the ceiling).
 
+Starts as pass-through: a fresh Cutthroat changes nothing (MIX starts at 0 %) until you
+turn it up or The Master sets it. That way The Master hears your mix as it
+really is when it listens.
+
 
 -------------------------------------------------------------------------------
 MODE (pick one)

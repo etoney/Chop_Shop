@@ -47,7 +47,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout CutthroatProcessor::createLa
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "inputDb", 1 }, "Input", NormalisableRange<float> (-12.0f, 24.0f, 0.1f), 0.0f, dbAttr));
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "ceilingDb", 1 }, "Ceiling", NormalisableRange<float> (-24.0f, 0.0f, 0.1f, 2.0f), 0.0f, dbAttr));
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "color", 1 }, "Color", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pctAttr));
-    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "mix", 1 }, "Mix", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pctAttr));
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "mix", 1 }, "Mix", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pctAttr));   // starts as pass-through (MIX 0 %)
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { "outputDb", 1 }, "Output", NormalisableRange<float> (-24.0f, 12.0f, 0.1f), 0.0f, dbAttr));
     p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "oversample", 1 }, "Oversampling", StringArray { "Off", "2x", "4x", "8x" }, 2));
     p.push_back (std::make_unique<AudioParameterBool> (ParameterID { "gainMatch", 1 }, "Gain Match", false));
@@ -145,6 +145,12 @@ void CutthroatProcessor::loadProgram (int index)
     currentProgram = index;
     currentPresetName = chop::factoryPresets()[(size_t) index].name;
     resetToDefaults();
+    // A fresh insert starts as pass-through (so The Master hears the mix as it is), but the factory
+    // presets were made for the working settings: they start from those.
+    static const std::vector<std::pair<juce::String, float>> presetBase { { "mix", 100.0f } };
+    for (auto& [id, v] : presetBase)
+        if (auto* rp = apvts.getParameter (id))
+            rp->setValueNotifyingHost (rp->convertTo0to1 (v));
     for (auto& [id, v] : chop::factoryPresets()[(size_t) index].values)
         if (auto* rp = apvts.getParameter (id))
             rp->setValueNotifyingHost (rp->convertTo0to1 (v));

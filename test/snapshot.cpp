@@ -78,6 +78,16 @@ int main (int argc, char** argv)
         CutthroatProcessor p;
         p.setPlayConfigDetails (2, 2, 48000.0, 512);
         check (p.getProgramName (p.getCurrentProgram()) == "Init (Transparent)", "opens on Init (Transparent)");
+        {
+            CutthroatProcessor fresh;
+            fresh.setPlayConfigDetails (2, 2, 48000.0, 512);
+            const auto out = renderSine (fresh, 1.4f, 100.0f, 48000.0, 30);   // +3 dB, way over the 0 dB ceiling
+            float pk = 0; for (auto v : out) pk = std::max (pk, std::abs (v));
+            check (pk > 1.3f, juce::String::formatted ("a fresh Cutthroat is pass-through (MIX 0 %%): peak %.2f untouched", pk));
+            fresh.loadProgram (5);
+            check (fresh.apvts.getRawParameterValue ("mix")->load() == 100.0f, "factory presets still start at MIX 100 %");
+        }
+        setP (p, "mix", 100.0f);   // the checks below are about the clipper itself
         check (p.getProgramName (5) == "Drum Bus Smash" && p.getProgramName (12) == "808 Grit", "preset order");
 
         for (int mode = 0; mode < 2; ++mode)
